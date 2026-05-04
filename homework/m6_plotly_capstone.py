@@ -25,8 +25,10 @@ def green_plotly_bar():
     回傳 plotly Figure 物件
     提示：px.bar()
     """
-    # TODO: 你的程式碼
-    pass
+    df = pd.read_csv("datasets/ecommerce/orders_enriched.csv")
+    revenue_by_cat = df.groupby('category')['amount'].sum().reset_index()
+    fig = px.bar(revenue_by_cat, x='category', y='amount', title="Category Revenue")
+    return fig
 
 
 def green_plotly_line():
@@ -36,8 +38,11 @@ def green_plotly_line():
     回傳 plotly Figure 物件
     提示：先 groupby 月份算總營收，再 px.line()
     """
-    # TODO: 你的程式碼
-    pass
+    df = pd.read_csv("datasets/ecommerce/orders_enriched.csv", parse_dates=["order_date"])
+    df['month'] = df['order_date'].dt.to_period('M').astype(str)
+    revenue_by_month = df.groupby('month')['amount'].sum().reset_index()
+    fig = px.line(revenue_by_month, x='month', y='amount', title="Monthly Revenue Trend")
+    return fig
 
 
 def green_plotly_pie():
@@ -47,8 +52,9 @@ def green_plotly_pie():
     回傳 plotly Figure 物件
     提示：px.pie()
     """
-    # TODO: 你的程式碼
-    pass
+    df = pd.read_csv("datasets/ecommerce/orders_enriched.csv")
+    fig = px.pie(df, names='vip_level', title="Orders by VIP Level")
+    return fig
 
 
 # ============================================================
@@ -62,8 +68,24 @@ def yellow_clean_and_merge(raw_path, customers_path, products_path):
     2. 合併 customers.csv 和 products.csv
     回傳：合併後的 DataFrame
     """
-    # TODO: 你的程式碼
-    pass
+  
+    orders = pd.read_csv(raw_path)
+
+    orders.columns = orders.columns.str.strip().str.lower().str.replace(' ', '_')
+    
+    if 'amount' in orders.columns and orders['amount'].dtype == 'object':
+        orders['amount'] = orders['amount'].str.replace('$', '', regex=False).str.replace(',', '', regex=False).astype(float)
+        
+    orders = orders.drop_duplicates().dropna()
+    orders['order_date'] = pd.to_datetime(orders['order_date'])
+    
+    customers = pd.read_csv(customers_path)
+    products = pd.read_csv(products_path)
+    
+    df = orders.merge(customers, on='customer_id', how='left')
+    df = df.merge(products, on='product_id', how='left')
+    
+    return df
 
 
 def yellow_kpi_summary(df):
@@ -76,8 +98,16 @@ def yellow_kpi_summary(df):
         "avg_order_value": float,     # 平均客單價
     }
     """
-    # TODO: 你的程式碼
-    pass
+    total_rev = float(df['amount'].sum())
+    order_cnt = int(len(df))
+    
+    kpi_dict = {
+        "total_revenue": total_rev,
+        "order_count": order_cnt,
+        "active_customers": int(df['customer_id'].nunique()),
+        "avg_order_value": total_rev / order_cnt if order_cnt > 0 else 0.0
+    }
+    return kpi_dict
 
 
 def yellow_plotly_scatter(df):
@@ -90,8 +120,15 @@ def yellow_plotly_scatter(df):
     回傳 plotly Figure 物件
     提示：px.scatter(hover_data=['product_name'])
     """
-    # TODO: 你的程式碼
-    pass
+    fig = px.scatter(
+        df, 
+        x='unit_price', 
+        y='amount', 
+        color='category', 
+        hover_data=['product_name'],
+        title="Unit Price vs Amount"
+    )
+    return fig
 
 
 # ============================================================
@@ -114,5 +151,40 @@ def red_dashboard():
     回傳 plotly Figure 物件
     提示：from plotly.subplots import make_subplots
     """
-    # TODO: 你的程式碼
-    pass
+    # 1. 執行 ETL 取得乾淨合併的資料
+    df = yellow_clean_and_merge(
+        "datasets/ecommerce/orders_raw.csv",
+        "datasets/ecommerce/customers.csv",
+        "datasets/ecommerce/products.csv"
+    )
+    df['month'] = df['order_date'].dt.to_period('M').astype(str)
+
+    # 2. 建立 2x2 子圖架構
+    fig = make_subplots(
+        rows=2, cols=2,
+        subplot_titles=("Monthly Revenue Trend", "Top 10 Products by Revenue", 
+                        "Revenue by Region", "Revenue Share by Category"),
+        specs=[[{"type": "scatter"}, {"type": "bar"}],
+               [{"type": "bar"}, {"type": "pie"}]]
+    )
+
+    # 左上：月營收趨勢 (line)
+    m_rev = df.groupby('month')['amount'].sum().reset_index()
+    fig.add_trace(go.Scatter(x=m_rev['month'], y=m_rev['amount'], mode='lines+markers', name="Trend"), row=1, col=1)
+
+    # 右上：Top 10 商品營收 (bar)
+    top10 = df.groupby('product_name')['amount'].sum().sort_values(ascending=False).head(10).reset_index()
+    fig.add_trace(go.Bar(x=top10['product_name'], y=top10['amount'], name="Top 10"), row=1, col=2)
+
+    # 左下：各地區營收 (bar)
+    reg_rev = df.groupby('region')['amount'].sum().reset_index()
+    fig.add_trace(go.Bar(x=reg_rev['region'], y=reg_rev['amount'], name="Region"), row=2, col=1)
+
+    # 右下：類別營收佔比 (pie/donut)
+    cat_rev = df.groupby('category')['amount'].sum().reset_index()
+    fig.add_trace(go.Pie(labels=cat_rev['category'], values=cat_rev['amount'], name="Category"), row=2, col=2)
+
+    # 3. 設定整體標題與排版
+    fig.update_layout(title_text="E-commerce Interactive Dashboard", height=800, showlegend=False)
+     
+    return fig

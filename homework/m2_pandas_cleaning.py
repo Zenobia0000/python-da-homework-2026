@@ -9,7 +9,6 @@ M2 Pandas I/O 與資料清理 — 課後作業
 """
 import pandas as pd
 
-
 # ============================================================
 # 🟢 送分題（每題 10 分，共 30 分）
 # ============================================================
@@ -17,10 +16,10 @@ import pandas as pd
 def green_read_csv():
     """
     讀取 orders_raw.csv，回傳原始 DataFrame（不做任何清理）
-    提示：pd.read_csv()
+    提示：pd.read_csv(s)
     """
-    # TODO: 你的程式碼
-    pass
+    df = pd.read_csv('datasets/ecommerce/orders_raw.csv')
+    return df
 
 
 def green_shape(df):
@@ -28,8 +27,7 @@ def green_shape(df):
     回傳 DataFrame 的 (列數, 欄數) tuple
     提示：df.shape
     """
-    # TODO: 你的程式碼
-    pass
+    return df.shape 
 
 
 def green_dtypes(df):
@@ -37,9 +35,7 @@ def green_dtypes(df):
     回傳 DataFrame 的欄位型別 (Series)
     提示：df.dtypes
     """
-    # TODO: 你的程式碼
-    pass
-
+    return df.dtypes
 
 # ============================================================
 # 🟡 核心題（每題 15 分，共 45 分）
@@ -51,9 +47,9 @@ def yellow_clean_columns(df):
     回傳清理後的 DataFrame（不要修改原始 df）
     提示：df.columns.str.strip().str.lower()
     """
-    # TODO: 你的程式碼
-    pass
-
+    new_df = df.copy()
+    new_df.columns = new_df.columns.str.strip().str.lower()
+    return new_df
 
 def yellow_clean_amount(df):
     """
@@ -62,17 +58,19 @@ def yellow_clean_amount(df):
     回傳清理後的 DataFrame（不要修改原始 df）
     提示：.str.replace() + .astype(float)
     """
-    # TODO: 你的程式碼
-    pass
-
+    new_df = df.copy()
+    new_df['amount'] = new_df['amount'].str.replace('$','',regex=False).str.replace(',','',regex=False).astype(float)
+    return new_df
 
 def yellow_drop_duplicates(df):
     """
     移除完全重複的列，回傳去重後的 DataFrame
     提示：df.drop_duplicates()
     """
-    # TODO: 你的程式碼
-    pass
+    new_df = df.copy()
+    new_df = new_df.drop_duplicates(subset=None, keep='first', inplace=False)
+    return new_df
+
 
 
 # ============================================================
@@ -92,5 +90,11 @@ def red_clean_orders(path):
     回傳：清理後的 DataFrame
     提示：pd.to_datetime(errors='coerce')
     """
-    # TODO: 你的程式碼
-    pass
+    df = pd.read_csv(path)
+    df.columns = df.columns.str.strip().str.lower()
+    df['amount'] = df['amount'].str.replace('$','',regex=False).str.replace(',','',regex=False).astype(float)
+    df['order_date'] = pd.to_datetime(df['order_date'],errors='coerce')
+    df = df.dropna(subset= ['amount','order_date'])
+    df = df.drop_duplicates(subset=None, keep='first', inplace=False)
+    return df
+     
