@@ -26,7 +26,24 @@ def green_plotly_bar():
     提示：px.bar()
     """
     # TODO: 你的程式碼
-    pass
+    df = pd.read_csv('orders_enriched.csv')
+
+    # 計算每個 category 的總營收
+    category_revenue = (
+        df.groupby('category')['amount']
+          .sum()
+          .reset_index()
+    )
+
+    # 畫長條圖
+    fig = px.bar(
+        category_revenue,
+        x='category',
+        y='amount',
+        title='各商品類別總營收')
+    return fig
+
+    
 
 
 def green_plotly_line():
@@ -37,7 +54,16 @@ def green_plotly_line():
     提示：先 groupby 月份算總營收，再 px.line()
     """
     # TODO: 你的程式碼
-    pass
+    df = pd.read_csv('orders_enriched.csv')
+    df['month'] = df['order_date'].str.slice(0, 7)
+    monthly_revenue = df.groupby('month')['amount'].sum().reset_index()
+    fig = px.line(
+        monthly_revenue,
+        x='month',
+        y='amount',
+        title='月營收趨勢'
+    )
+    return fig
 
 
 def green_plotly_pie():
@@ -48,7 +74,14 @@ def green_plotly_pie():
     提示：px.pie()
     """
     # TODO: 你的程式碼
-    pass
+    df = pd.read_csv('orders_enriched.csv')
+    fig = px.pie(
+        df,
+        values='order_count',
+        names='vip_level',
+        title='VIP 等級訂單數佔比'
+    )
+    return fig
 
 
 # ============================================================
@@ -63,7 +96,19 @@ def yellow_clean_and_merge(raw_path, customers_path, products_path):
     回傳：合併後的 DataFrame
     """
     # TODO: 你的程式碼
-    pass
+    orders = pd.read_csv(raw_path)
+    customers = pd.read_csv(customers_path)
+    products = pd.read_csv(products_path)
+
+    # 清理 orders DataFrame
+    orders = orders.dropna()
+    orders = orders.drop_duplicates()
+
+    # 合併 DataFrame
+    df = pd.merge(orders, customers, on='customer_id')
+    df = pd.merge(df, products, on='product_id')
+
+    return df
 
 
 def yellow_kpi_summary(df):
