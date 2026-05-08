@@ -27,7 +27,15 @@ def green_avg_by_month():
     提示：df['order_date'].dt.month
     """
     # TODO: 你的程式碼
-    pass
+    df = pd.read_csv("datasets/ecommerce/orders_enriched.csv",
+                     parse_dates=["order_date"]) 
+     
+    df['month']    = df['order_date'].dt.month
+    ts = df.set_index('order_date').sort_index()
+    monthly = ts['amount'].resample('ME').mean()
+    monthly.index = monthly.index.month
+
+    return monthly
 
 
 def green_top3_dates():
@@ -37,7 +45,12 @@ def green_top3_dates():
     提示：value_counts().head(3)
     """
     # TODO: 你的程式碼
-    pass
+    df = pd.read_csv("datasets/ecommerce/orders_enriched.csv",
+                     parse_dates=["order_date"])
+    
+    mostorderdate = df['order_date'].value_counts().head(3)
+
+    return mostorderdate
 
 
 def green_date_range():
@@ -46,7 +59,11 @@ def green_date_range():
     格式為 pandas Timestamp
     """
     # TODO: 你的程式碼
-    pass
+    df = pd.read_csv("datasets/ecommerce/orders_enriched.csv",
+                     parse_dates=["order_date"])
+    Timestamp = df['order_date'].min() ,df['order_date'].max()
+
+    return Timestamp
 
 
 # ============================================================
@@ -60,7 +77,14 @@ def yellow_monthly_revenue():
     提示：set_index('order_date').resample('ME')['amount'].sum()
     """
     # TODO: 你的程式碼
-    pass
+    df = pd.read_csv("datasets/ecommerce/orders_enriched.csv",
+                     parse_dates=["order_date"])
+    ts = df.set_index('order_date').sort_index()
+    monthly_revenue = ts['amount'].resample('ME').sum()
+
+    return  monthly_revenue
+    
+
 
 
 def yellow_rolling_avg(monthly_revenue):
@@ -71,7 +95,17 @@ def yellow_rolling_avg(monthly_revenue):
     提示：.rolling(window=3).mean()
     """
     # TODO: 你的程式碼
-    pass
+    df = pd.read_csv("datasets/ecommerce/orders_enriched.csv",
+                     parse_dates=["order_date"])
+    ts = df.set_index('order_date').sort_index()
+    monthly_revenue = ts['amount'].resample('ME').sum()
+    ma3   = monthly_revenue.rolling(window=3).mean()
+
+
+    return ma3 
+
+
+
 
 
 def yellow_category_median(df):
@@ -81,7 +115,11 @@ def yellow_category_median(df):
     提示：groupby + median + sort_values
     """
     # TODO: 你的程式碼
-    pass
+    df = pd.read_csv("datasets/ecommerce/orders_enriched.csv",
+                     parse_dates=["order_date"])
+    categorymidian =df.groupby('category')['amount'].median().sort_values(ascending=False)
+
+    return categorymidian
 
 
 # ============================================================
@@ -101,4 +139,26 @@ def red_monthly_report():
     提示：resample + agg + pct_change
     """
     # TODO: 你的程式碼
-    pass
+    df = pd.read_csv("datasets/ecommerce/orders_enriched.csv",
+                     parse_dates=["order_date"])
+    df['year']     = df['order_date'].dt.year
+    df['month']    = df['order_date'].dt.month
+    df['weekday']  = df['order_date'].dt.day_name()
+    df['year_mon'] = df['order_date'].dt.to_period('M')
+
+    Monthly_Report =df.groupby('month').agg(
+    order_count = ('order_id','count'),
+    revenue =('amount','sum'),
+    active_customers = ('customer_name','nunique'),
+)
+    Monthly_Report['avg_order_value'] = Monthly_Report ['revenue']/ Monthly_Report['order_count']
+    Monthly_Report['revenue_growth']= Monthly_Report ['revenue'].pct_change()
+
+
+    return(Monthly_Report)
+
+
+
+
+    
+
