@@ -24,19 +24,49 @@ def green_load_and_merge():
     提示：pd.merge(how='left')
     """
     # TODO: 你的程式碼
-    pass
+    DATA = 'datasets/ecommerce' 
+    orders    = pd.read_csv(f'{DATA}/orders_clean.csv', parse_dates=['order_date'])
+    customers = pd.read_csv(f'{DATA}/customers.csv')
+    products  = pd.read_csv(f'{DATA}/products.csv')
+    df = (
+    orders
+    .merge(customers, on='customer_id', how='left')
+    .merge(products,  on='product_id',  how='left')
+    )
+    return df
+
+
+
 
 
 def green_row_count(df):
     """回傳 DataFrame 的列數 (int)"""
     # TODO: 你的程式碼
-    pass
+    DATA = 'datasets/ecommerce' 
+    orders    = pd.read_csv(f'{DATA}/orders_clean.csv', parse_dates=['order_date'])
+    customers = pd.read_csv(f'{DATA}/customers.csv')
+    products  = pd.read_csv(f'{DATA}/products.csv')
+    df = (
+    orders
+    .merge(customers, on='customer_id', how='left')
+    .merge(products,  on='product_id',  how='left')
+    )
+    return int(df.shape[0])
 
 
 def green_column_list(df):
     """回傳 DataFrame 的所有欄位名稱 (list)"""
     # TODO: 你的程式碼
-    pass
+    DATA = 'datasets/ecommerce' 
+    orders    = pd.read_csv(f'{DATA}/orders_clean.csv', parse_dates=['order_date'])
+    customers = pd.read_csv(f'{DATA}/customers.csv')
+    products  = pd.read_csv(f'{DATA}/products.csv')
+    df = (
+    orders
+    .merge(customers, on='customer_id', how='left')
+    .merge(products,  on='product_id',  how='left')
+    )
+    return list(df.columns)
 
 
 # ============================================================
@@ -50,7 +80,19 @@ def yellow_top_category(df):
     提示：groupby('category')['amount'].sum()
     """
     # TODO: 你的程式碼
-    pass
+    DATA = 'datasets/ecommerce' 
+    orders    = pd.read_csv(f'{DATA}/orders_clean.csv', parse_dates=['order_date'])
+    customers = pd.read_csv(f'{DATA}/customers.csv')
+    products  = pd.read_csv(f'{DATA}/products.csv')
+    df = (
+    orders
+    .merge(customers, on='customer_id', how='left')
+    .merge(products,  on='product_id',  how='left')
+    )
+    high_category = df.groupby('category')['amount'].sum()
+
+    return(high_category.index[0])
+
 
 
 def yellow_gold_vip_stats(df):
@@ -60,7 +102,20 @@ def yellow_gold_vip_stats(df):
     提示：df[df['vip_level'] == 'Gold']
     """
     # TODO: 你的程式碼
-    pass
+    DATA = 'datasets/ecommerce' 
+    orders    = pd.read_csv(f'{DATA}/orders_clean.csv', parse_dates=['order_date'])
+    customers = pd.read_csv(f'{DATA}/customers.csv')
+    products  = pd.read_csv(f'{DATA}/products.csv')
+    df = (
+    orders
+    .merge(customers, on='customer_id', how='left')
+    .merge(products,  on='product_id',  how='left')
+    )
+    vip = df[df['vip_level'] == 'Gold']
+    viporder = int(vip.shape[0])
+    vipamount =vip['amount'].sum()
+
+    return viporder,vipamount 
 
 
 def yellow_region_avg_amount(df):
@@ -70,7 +125,17 @@ def yellow_region_avg_amount(df):
     提示：groupby('region')['amount'].mean()
     """
     # TODO: 你的程式碼
-    pass
+    DATA = 'datasets/ecommerce' 
+    orders    = pd.read_csv(f'{DATA}/orders_clean.csv', parse_dates=['order_date'])
+    customers = pd.read_csv(f'{DATA}/customers.csv')
+    products  = pd.read_csv(f'{DATA}/products.csv')
+    df = (
+    orders
+    .merge(customers, on='customer_id', how='left')
+    .merge(products,  on='product_id',  how='left')
+    )
+    regionamount = df.groupby('region')['amount'].mean()
+    return regionamount
 
 
 # ============================================================
@@ -94,4 +159,16 @@ def red_rfm_top5(df):
     提示：groupby('customer_id').agg(...)
     """
     # TODO: 你的程式碼
-    pass
+    multi = df.groupby("customer_id").agg(
+    customer_name=('customer_name','first'), 
+    R=('order_date', 'max' ), 
+    F=('order_id', 'count'),
+    M=('amount', 'sum')
+    ).reset_index()
+    multi_sorted = multi.sort_values('M', ascending=False).head()
+
+    return multi_sorted
+
+
+
+

@@ -26,7 +26,15 @@ def green_plotly_bar():
     提示：px.bar()
     """
     # TODO: 你的程式碼
-    pass
+    df = pd.read_csv("datasets/ecommerce/orders_enriched.csv",
+                parse_dates=["order_date"])
+    plotly_bar = df.groupby('category', as_index=False)['amount'].sum().sort_values('amount', ascending=False)
+    fig = px.bar(plotly_bar, x='category', y='amount', text='amount',color='category', title='Plotly Bar')
+    fig.update_traces(texttemplate='%{text:,.0f}', textposition='outside')
+    fig.update_layout(height=480, showlegend=False)
+
+    return fig
+    
 
 
 def green_plotly_line():
@@ -37,8 +45,16 @@ def green_plotly_line():
     提示：先 groupby 月份算總營收，再 px.line()
     """
     # TODO: 你的程式碼
-    pass
+    df = pd.read_csv("datasets/ecommerce/orders_enriched.csv",
+                parse_dates=["order_date"])
+    df['month']    = df['order_date'].dt.month
+    df['month']    = df['order_date'].dt.month
+    monthly1 = df.groupby('month')['amount'].sum().reset_index()
+    fig = px.line(monthly1, x='month', y='amount', markers=True,
+              title='plotly line')
+    fig.update_layout(height=400)
 
+    return fig
 
 def green_plotly_pie():
     """
@@ -48,8 +64,14 @@ def green_plotly_pie():
     提示：px.pie()
     """
     # TODO: 你的程式碼
-    pass
+    df = pd.read_csv("datasets/ecommerce/orders_enriched.csv",
+                parse_dates=["order_date"])
+    vip_rev = df.groupby('vip_level', as_index=False)['amount'].sum()
+    fig = px.pie(vip_rev, names='vip_level', values='amount',
+             title='VIP Level Share', hole=0.4)  
+    fig.update_layout(height=400)
 
+    return fig
 
 # ============================================================
 # 🟡 核心題（每題 15 分，共 45 分）
@@ -63,7 +85,32 @@ def yellow_clean_and_merge(raw_path, customers_path, products_path):
     回傳：合併後的 DataFrame
     """
     # TODO: 你的程式碼
-    pass
+    def load_and_clean_orders(path):
+        df = pd.read_csv(path)
+        df.columns = df.columns.str.strip().str.lower()
+        df['amount'] = (
+        df['amount'].astype(str)
+        .str.replace('$','', regex=False)
+        .str.replace(',','', regex=False)
+        .astype(float)
+        )
+        df['order_date'] = pd.to_datetime(df['order_date'], errors='coerce')
+        df = df.dropna(subset=['order_date'])
+        df['qty'] = df['qty'].fillna(df['qty'].median())
+        df = df.drop_duplicates()
+
+        return df
+
+    orders = load_and_clean_orders('datasets/ecommerce/orders_raw.csv')
+    customers = pd.read_csv('datasets/ecommerce/customers.csv')
+    products  = pd.read_csv('datasets/ecommerce/products.csv')
+    full = (
+    orders
+    .merge(customers, on='customer_id', how='left')
+    .merge(products,  on='product_id',  how='left')
+    )
+
+    return full
 
 
 def yellow_kpi_summary(df):
@@ -77,7 +124,20 @@ def yellow_kpi_summary(df):
     }
     """
     # TODO: 你的程式碼
-    pass
+    df = pd.read_csv("datasets/ecommerce/orders_enriched.csv",
+                     parse_dates=["order_date"])
+    total_revenue = df['amount'].sum()
+    order_count = df['order_id'].count()
+    active_customers =df['customer_name'].nunique()
+    avg_order_value = total_revenue / order_count 
+
+    kpi_summary = {
+        "total_revenue": total_revenue ,      
+        "order_count": order_count,          
+        "active_customers": active_customers,      
+        "avg_order_value": avg_order_value ,    
+    }
+    return kpi_summary 
 
 
 def yellow_plotly_scatter(df):
@@ -91,8 +151,12 @@ def yellow_plotly_scatter(df):
     提示：px.scatter(hover_data=['product_name'])
     """
     # TODO: 你的程式碼
-    pass
+    fig = px.scatter(df, x='unit_price', y='amount',
+                 color='category', hover_data=['product_name', 'customer_name'],
+                 title='Unit Price vs Order Amount')
+    fig.update_layout(height=450)
 
+    return  fig 
 
 # ============================================================
 # 🔴 挑戰題（25 分）
@@ -115,4 +179,72 @@ def red_dashboard():
     提示：from plotly.subplots import make_subplots
     """
     # TODO: 你的程式碼
-    pass
+    def load_and_clean_orders(path):
+        df = pd.read_csv(path)
+        df.columns = df.columns.str.strip().str.lower()
+        df['amount'] = (
+        df['amount'].astype(str)
+        .str.replace('$','', regex=False)
+        .str.replace(',','', regex=False)
+        .astype(float)
+        )
+        df['order_date'] = pd.to_datetime(df['order_date'], errors='coerce')
+        df = df.dropna(subset=['order_date'])
+        df['qty'] = df['qty'].fillna(df['qty'].median())
+        df = df.drop_duplicates()
+
+        return df
+
+    orders = load_and_clean_orders('datasets/ecommerce/orders_raw.csv')
+    customers = pd.read_csv('datasets/ecommerce/customers.csv')
+    products  = pd.read_csv('datasets/ecommerce/products.csv')
+    enriched = (
+    orders
+    .merge(customers, on='customer_id', how='left')
+    .merge(products,  on='product_id',  how='left')
+    )
+    enriched['month']    = enriched['order_date'].dt.month
+
+    monthly     = enriched.groupby('month', as_index=False)['amount'].sum()
+    top_prod    = (enriched.groupby('product_name', as_index=False)['amount']
+               .sum().sort_values('amount', ascending=False).head(10))
+    region_rev  = enriched.groupby('region', as_index=False)['amount'].sum()
+    cat_rev     = enriched.groupby('category', as_index=False)          ['amount'].sum()
+
+# 2x2 subplot
+    fig = make_subplots(
+        rows=2, cols=2,
+        subplot_titles=('Monthly Revenue Trend',
+                    'Top 10 Products',
+                    'Revenue by Region',
+                    'Category Share'),
+    specs=[[{'type':'xy'}, {'type':'xy'}],
+           [{'type':'xy'}, {'type':'domain'}]],
+    )
+
+    fig.add_trace(go.Scatter(x=monthly['month'], y=monthly['amount'],
+                         mode='lines+markers', name='Monthly'), row=1, col=1)
+    fig.add_trace(go.Bar(x=top_prod['product_name'], y=top_prod['amount'],
+                     name='Top Products'), row=1, col=2)
+    fig.add_trace(go.Bar(x=region_rev['region'], y=region_rev['amount'],
+                     name='Region'), row=2, col=1)
+    fig.add_trace(go.Pie(labels=cat_rev['category'], values=cat_rev['amount'],
+                     name='Category', hole=0.4), row=2, col=2)
+
+    fig.update_layout(
+    title_text='<b>E-Commerce Sales Dashboard — 2025</b>',
+    height=750, showlegend=False,
+    )
+    fig.update_xaxes(tickangle=45, row=1, col=2)
+
+
+    return fig
+
+
+
+
+
+
+
+
+
